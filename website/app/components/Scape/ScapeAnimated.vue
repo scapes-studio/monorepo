@@ -19,6 +19,7 @@
     </div>
   </div>
   <div class="scape-animated-controls">
+    <ScapeDownload :token-id="String(id)" />
     <Button
       v-if="isPlayable && scapeImageLoaded"
       type="button"
