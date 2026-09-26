@@ -18,20 +18,25 @@
       ></iframe>
     </div>
   </div>
-  <Button
-    v-if="isPlayable && scapeImageLoaded && !play"
-    @click="startPlay"
-    class="small"
-  >
-    <IconPlay />
-  </Button>
-  <Button
-    v-if="isPlayable && play"
-    @click="stopPlay"
-    class="small"
-  >
-    <IconPause />
-  </Button>
+  <div class="scape-animated-controls">
+    <Button
+      v-if="isPlayable && scapeImageLoaded"
+      type="button"
+      class="small"
+      :aria-label="playbackLabel"
+      :title="playbackLabel"
+      @click="togglePlay"
+    >
+      <IconPause
+        v-if="play"
+        aria-hidden="true"
+      />
+      <IconPlay
+        v-else
+        aria-hidden="true"
+      />
+    </Button>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -51,6 +56,9 @@ const props = defineProps({
 const isPlayable = computed(() => Number(props.id) <= 10000)
 const play = ref(false)
 const scapeImageLoaded = ref(false)
+const playbackLabel = computed(
+  () => play.value ? 'Pause animation' : 'Play animation',
+)
 const embedUrl = computed(
   () =>
     `https://embed.scapes.xyz/?simple&autoplay&chapter-switch=false&sound-control=false#${props.id}`,
@@ -60,13 +68,9 @@ const handleScapeLoaded = () => {
   scapeImageLoaded.value = true
 }
 
-const startPlay = () => {
+const togglePlay = () => {
   if (!scapeImageLoaded.value) return
-  play.value = true
-}
-
-const stopPlay = () => {
-  play.value = false
+  play.value = !play.value
 }
 
 watch(
@@ -109,17 +113,18 @@ watch(
   border: 0;
 }
 
-button.small {
+.scape-animated-controls {
   position: absolute;
-  right: var(--grid-gutter);
-  top: var(--grid-gutter);
   right: 0;
   top: 0;
-  /* bottom: calc(100% + var(--grid-gutter)); */
+  z-index: 6;
+  display: flex;
+  gap: var(--grid-gutter);
+}
+
+.scape-animated-controls :deep(button.small) {
   width: calc(var(--scape-height) / 2);
   height: calc(var(--scape-height) / 2);
-  /* width: calc(100cqw / 3 / 5); */
-  /* height: calc(100cqw / 3 / 5); */
   padding: 0;
   box-shadow: none;
   background: var(--gray-z-1);
@@ -129,8 +134,6 @@ button.small {
     height: calc(var(--scape-height) / 4);
     color: var(--gray-z-5);
     --border-color: var(--gray-z-5);
-    /* width: calc(100cqw / 3 / 7); */
-    /* height: calc(100cqw / 3 / 7); */
   }
 }
 
