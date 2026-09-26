@@ -10,21 +10,21 @@
   >
     <svg
       viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+      fill="currentColor"
       aria-hidden="true"
       :class="{ 'scape-download__spinner': downloading }"
     >
       <path
         v-if="downloading"
         d="M12 3a9 9 0 1 1-9 9"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
       />
       <path
         v-else
-        d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"
+        d="M9 3h6v6h4l-7 7-7-7h4zM5 18h14v3H5z"
       />
     </svg>
   </Button>

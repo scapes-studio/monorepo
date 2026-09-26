@@ -30,10 +30,12 @@
     >
       <IconPause
         v-if="play"
+        stroke="none"
         aria-hidden="true"
       />
       <IconPlay
         v-else
+        stroke="none"
         aria-hidden="true"
       />
     </Button>
@@ -120,7 +122,6 @@ watch(
   top: 0;
   z-index: 6;
   display: flex;
-  gap: var(--grid-gutter);
 }
 
 .scape-animated-controls :deep(button.small) {
@@ -134,7 +135,6 @@ watch(
     width: calc(var(--scape-height) / 4);
     height: calc(var(--scape-height) / 4);
     color: var(--gray-z-5);
-    --border-color: var(--gray-z-5);
   }
 }
 
