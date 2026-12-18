@@ -21,7 +21,8 @@ proxy:
     - <%= ENV["IPFS_HOST"] %>
   app_port: 8080
   healthcheck:
-    path: /ipfs/QmUNLLsPACCz1vLxQVkXqqLX5R1X345qqfHbsf67hvA3Nn
+    # Check a pinned OneDayPunk image instead of the empty directory redirect.
+    path: /ipfs/QmVtbahSw69pScLgwGUMTnVPR6FkVMeH5ntQimkn5bSD6y/0/image.png
     interval: 5
     timeout: 60
 

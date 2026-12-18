@@ -3,7 +3,7 @@
     <img
       v-if="imageUrl"
       :src="imageUrl"
-      :alt="metadata?.name || `OneDayPunk #${id}`"
+      :alt="title"
     />
   </div>
 </template>
@@ -11,31 +11,21 @@
 <script setup lang="ts">
 definePageMeta({
   layout: 'embed',
+  validate: route => /^(0|[1-9]\d{0,3})$/.test(String(route.params.id)),
 })
 
 const route = useRoute()
-const config = useRuntimeConfig()
+const { resolveIpfsUrl } = useIpfs()
 
-const id = computed(() => route.params.id as string)
+// Each token directory contains the original PNG alongside metadata.json.
+const COLLECTION_CID = 'QmVtbahSw69pScLgwGUMTnVPR6FkVMeH5ntQimkn5bSD6y'
 
-const METADATA_CID = 'QmVtbahSw69pScLgwGUMTnVPR6FkVMeH5ntQimkn5bSD6y'
-
-const { data: metadata } = await useFetch<{
-  name: string
-  image: string
-}>(
-  () => `${config.public.ipfsGateway}${METADATA_CID}/${id.value}/metadata.json`,
+const title = computed(() => `One Day I'll Be A Punk #${route.params.id}`)
+const imageUrl = computed(() =>
+  resolveIpfsUrl(`ipfs://${COLLECTION_CID}/${route.params.id}/image.png`),
 )
 
-const imageUrl = computed(() => {
-  if (!metadata.value?.image) return null
-  const ipfsHash = metadata.value.image.replace('ipfs://', '')
-  return `${config.public.ipfsGateway}${ipfsHash}`
-})
-
-useHead({
-  title: computed(() => metadata.value?.name || `OneDayPunk #${id.value}`),
-})
+useHead({ title })
 </script>
 
 <style scoped>
