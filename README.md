@@ -85,6 +85,41 @@ pnpm --filter @scapes-studio/indexer kamal:deploy
 pnpm --filter @scapes-studio/website kamal:deploy
 ```
 
+### OneDayPunk embeds
+
+The original `https://punkscape.xyz/onedaypunks/{id}/embed` URLs serve static
+documents independently of Nuxt and IPFS. Each contains the original PNG.
+Kamal Proxy routes only `/onedaypunks` on this host to the standalone service.
+The website's root service owns the TLS settings and handles all other paths.
+
+Run from the repository root with Python 3 and Kubo installed.
+
+```sh
+python3 onedaypunks/build.py
+(cd onedaypunks/dist && sha256sum --quiet -c ../manifest.sha256)
+onedaypunks/test-proxy.sh   # Local Docker routing and rollback test
+DEPLOY_HOST=<scapes-host> onedaypunks/deploy.sh
+```
+
+The build checks the archive checksum, restores into a temporary offline
+IPFS repository and verifies all 10,000 HTML hashes. The release includes
+only those pages. Deploying a previous version uses the same commands from
+that commit. Removing the path service with
+`docker exec kamal-proxy kamal-proxy remove onedaypunks` on the host returns
+the route to the website and its IPFS dependency.
+
+To restore the original collection to a Kubo node, decompress
+`onedaypunks/collection.car.gz` and run `ipfs dag import collection.car`.
+Confirm a recursive pin for `QmVtbahSw69pScLgwGUMTnVPR6FkVMeH5ntQimkn5bSD6y`.
+The archive preserves the original public artwork and metadata.
+
+The OneDayPunk availability workflow checks the original URLs every five
+minutes in a sandboxed browser frame. It checks DNS, TLS with a 14-day
+warning, exact page hashes, image decoding and layout. A second failure
+opens a GitHub issue. Close it once the check passes again.
+Run `node onedaypunks/check.cjs` with `playwright-core` installed and
+`CHROME` set to the local Chrome or Chromium executable to reproduce it.
+
 ## License
 
 [MIT](LICENSE)
