@@ -1,0 +1,51 @@
+name: OneDayPunk static mirror
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'onedaypunks/build.py'
+      - 'onedaypunks/collection.car.gz'
+      - 'onedaypunks/manifest.sha256'
+      - '.github/workflows/onedaypunks-mirror.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onedaypunks-mirror
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: onedaypunks
+          persist-credentials: false
+      - name: Restore and verify every document offline
+        run: |
+          # Extract only the Kubo 0.40.0 CLI. No IPFS daemon or gateway is needed.
+          container=$(docker create ipfs/kubo@sha256:e08c602bf97f138a0ec5b42155b4fd4532852919250b11b4aadbea2bf42c0e10)
+          docker cp "$container:/usr/local/bin/ipfs" "$RUNNER_TEMP/ipfs"
+          docker rm "$container"
+          PATH="$RUNNER_TEMP:$PATH" python3 onedaypunks/build.py
+          cd onedaypunks/dist
+          sha256sum --quiet -c ../manifest.sha256
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: onedaypunks/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
