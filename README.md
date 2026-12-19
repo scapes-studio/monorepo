@@ -134,10 +134,13 @@ on the Scapes and 1001.digital nodes.
 The archive preserves the original public artwork and metadata.
 
 The OneDayPunk availability workflow schedules checks of the public URL,
-the GitHub and Cloudflare replicas, and the original PNG on both nodes every
-five minutes in sandboxed browser frames. It checks DNS, TLS with a 14-day
-warning, exact page hashes, image decoding and layout. A second failure
-opens a GitHub issue. Close it once the check passes again.
+the Scapes fallback, the GitHub and Cloudflare replicas, and the original PNG
+on both nodes every five minutes. It checks DNS, TLS with a 14-day warning,
+exact page hashes, image decoding and layout in sandboxed browser frames.
+The direct check resolves the fallback via the DNS-only `ipfs.scapes.xyz`
+record while verifying TLS for `punkscape.xyz`. Set `SCAPES_ORIGIN` in the
+workflow if those services move apart. A second failure opens a GitHub issue.
+Close it once the check passes again.
 Run `node onedaypunks/check.cjs` with `playwright-core` installed and
 `CHROME` set to the local Chrome or Chromium executable to reproduce it.
 
