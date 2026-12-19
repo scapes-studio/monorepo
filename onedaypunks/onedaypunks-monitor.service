@@ -6,7 +6,10 @@ Requires=docker.service
 [Service]
 Type=oneshot
 TimeoutStartSec=220
+StateDirectory=onedaypunks-monitor
+EnvironmentFile=-/etc/onedaypunks-monitor.env
 ExecStart=/usr/bin/docker run --rm --init --pull=never --name onedaypunks-monitor \
   --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=128m \
   --security-opt=no-new-privileges --cap-drop=ALL --pids-limit=160 \
   --memory=512m --cpus=1 onedaypunks-monitor:current
+ExecStopPost=/usr/local/lib/onedaypunks-monitor/notify.sh

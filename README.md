@@ -99,6 +99,7 @@ python3 onedaypunks/build.py
 (cd onedaypunks/dist && sha256sum --quiet -c ../manifest.sha256)
 onedaypunks/test-proxy.sh     # Docker routing and rollback
 onedaypunks/test-failover.sh  # Local origin outage and live replica
+onedaypunks/test-notify.sh    # Mock email failures and recovery
 DEPLOY_HOST="$SCAPES_HOST" onedaypunks/deploy.sh
 ```
 
@@ -149,8 +150,12 @@ systemd timer, independently of GitHub scheduling. Redeploy it after changing
 the monitor or manifest with `MONITOR_HOST="$BACKUP_HOST" onedaypunks/deploy-monitor.sh`.
 The browser runs as a non-root user in a read-only container. Check the last
 result with `systemctl show onedaypunks-monitor.service -p Result` and logs
-with `journalctl -u onedaypunks-monitor.service`. GitHub handles incident
-notifications. The timer only writes to the host journal.
+with `journalctl -u onedaypunks-monitor.service`. Supply `ALERT_TO` on first
+deployment to enable direct incident emails to a 1001.digital address.
+The host retains that setting in `/etc/onedaypunks-monitor.env`. After the
+browser retry fails, the host uses the website's existing sender to email
+once per incident. A successful check resets the alert. GitHub opens issues
+independently.
 
 ## License
 
