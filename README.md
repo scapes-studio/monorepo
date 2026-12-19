@@ -144,6 +144,14 @@ Close it once the check passes again.
 Run `node onedaypunks/check.cjs` with `playwright-core` installed and
 `CHROME` set to the local Chrome or Chromium executable to reproduce it.
 
+The 1001.digital host also runs the same check every five minutes with a
+systemd timer, independently of GitHub scheduling. Redeploy it after changing
+the monitor or manifest with `MONITOR_HOST="$BACKUP_HOST" onedaypunks/deploy-monitor.sh`.
+The browser runs as a non-root user in a read-only container. Check the last
+result with `systemctl show onedaypunks-monitor.service -p Result` and logs
+with `journalctl -u onedaypunks-monitor.service`. GitHub handles incident
+notifications. The timer only writes to the host journal.
+
 ## License
 
 [MIT](LICENSE)

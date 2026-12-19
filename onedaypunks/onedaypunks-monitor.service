@@ -1,0 +1,12 @@
+[Unit]
+Description=Verify OneDayPunk embeds and IPFS copies in Chromium
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=220
+ExecStart=/usr/bin/docker run --rm --init --pull=never --name onedaypunks-monitor \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=128m \
+  --security-opt=no-new-privileges --cap-drop=ALL --pids-limit=160 \
+  --memory=512m --cpus=1 onedaypunks-monitor:current

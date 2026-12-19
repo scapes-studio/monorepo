@@ -1,0 +1,10 @@
+[Unit]
+Description=Check OneDayPunks every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:01/5:15 UTC
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
