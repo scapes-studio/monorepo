@@ -1,0 +1,14 @@
+name = "scapes-onedaypunks"
+main = "origin.js"
+compatibility_date = "2026-01-01"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "https://1001.digital/onedaypunks/*", zone_name = "1001.digital" },
+  { pattern = "https://punkscape.xyz/onedaypunks/*", zone_name = "punkscape.xyz" }
+]
+
+[assets]
+directory = "./dist"
+html_handling = "auto-trailing-slash"
+run_worker_first = false

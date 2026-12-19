@@ -115,15 +115,26 @@ The front cache serves a verified local release, keeps stale documents on
 origin failures and fetches cold misses from the replica over HTTPS if the
 local origin is unavailable. Each release has its own cache directory.
 Check the `X-Embed-Cache` and `X-Embed-Source` headers when diagnosing misses.
-The cache and local origin run on the Scapes host. GitHub Pages remains
-available separately if that entire host is down.
+The cache and local origin run on the Scapes host. GitHub Pages and
+[Cloudflare](https://1001.digital/onedaypunks/3678/embed) remain available
+separately if that entire host is down.
+
+Run `onedaypunks/publish-edge.sh` after building, with Wrangler authenticated
+to the 1001.digital account. Worker static assets serve the verified files on
+the two routes in `wrangler.toml` when their hostnames are proxied. Unmatched
+paths pass through to the existing sites. For DNS-only traffic, the Scapes
+host serves the independent fallback. Verify the Cloudflare certificate and
+the fallback before enabling proxying. To bypass the Worker, remove only its
+punkscape.xyz route and redeploy, retaining the 1001.digital replica.
 
 To restore the original collection to a Kubo node, decompress
 `onedaypunks/collection.car.gz` and run `ipfs dag import collection.car`.
-Confirm a recursive pin for `QmVtbahSw69pScLgwGUMTnVPR6FkVMeH5ntQimkn5bSD6y`.
+Confirm a recursive pin for `QmVtbahSw69pScLgwGUMTnVPR6FkVMeH5ntQimkn5bSD6y`
+on the Scapes and 1001.digital nodes.
 The archive preserves the original public artwork and metadata.
 
-The OneDayPunk availability workflow schedules checks of both origins every
+The OneDayPunk availability workflow schedules checks of the public URL,
+the GitHub and Cloudflare replicas, and the original PNG on both nodes every
 five minutes in sandboxed browser frames. It checks DNS, TLS with a 14-day
 warning, exact page hashes, image decoding and layout. A second failure
 opens a GitHub issue. Close it once the check passes again.

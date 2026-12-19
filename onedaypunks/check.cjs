@@ -10,12 +10,17 @@ const manifest = readFileSync(join(__dirname, 'manifest.sha256'), 'utf8').trim()
 const origin = process.env.EMBED_ORIGIN || 'https://punkscape.xyz'
 const minimumDays = Number(process.env.MIN_CERT_DAYS || 14)
 
-async function check(browser, id, width, height, mirror = false) {
+async function checkResponse(response, host) {
+  assert.equal(response.status(), 200, `${response.url()} returned ${response.status()}`)
+  const tls = await response.securityDetails()
+  const days = Math.floor((tls.validTo - Date.now() / 1000) / 86400)
+  assert(days >= minimumDays, `${host} TLS certificate expires in ${days} days`)
+  return days
+}
+
+async function check(browser, id, width, height, base = origin, suffix = '') {
   const page = await browser.newPage({ viewport: { width, height }, javaScriptEnabled: false })
-  const path = `/onedaypunks/${id}/embed`
-  const url = mirror
-    ? new URL(`https://scapes-studio.github.io/monorepo${path}.html`)
-    : new URL(path, origin)
+  const url = new URL(`${base}/onedaypunks/${id}/embed${suffix}`)
   const requests = []
   page.on('request', request => requests.push(request.url()))
   page.on('requestfailed', request => console.error(request.url(), request.failure()?.errorText))
@@ -24,12 +29,10 @@ async function check(browser, id, width, height, mirror = false) {
     page.setContent(`<body style="margin:0"><iframe sandbox style="display:block;width:100%;height:100%;border:0" src="${url}"></iframe>`, { timeout: 15_000 }),
     responsePromise,
   ])
-  assert.equal(response.status(), 200, `${url} returned ${response.status()}`)
+  const days = await checkResponse(response, url.host)
   assert.match(response.headers()['content-type'], /^text\/html/)
-  const tls = await response.securityDetails()
-  const days = Math.floor((tls.validTo - Date.now() / 1000) / 86400)
-  assert(days >= minimumDays, `${url.host} TLS certificate expires in ${days} days`)
-  const hash = createHash('sha256').update(await response.body()).digest('hex')
+  const body = await response.body()
+  const hash = createHash('sha256').update(body).digest('hex')
   assert.equal(manifest[id], `${hash}  onedaypunks/${id}/embed.html`, `Wrong content for ${url}`)
   assert.deepEqual(requests, [url.href], 'Unexpected external dependency')
   const frame = page.frames().find(frame => frame.url() === url.href)
@@ -50,18 +53,33 @@ async function check(browser, id, width, height, mirror = false) {
   }
   console.log(`${url} OK, ${width}×${height} sandboxed frame, TLS valid for ${days} days`)
   await page.close()
+  return body
+}
+
+async function checkPin(browser, host, verifiedPage) {
+  const root = 'QmVtbahSw69pScLgwGUMTnVPR6FkVMeH5ntQimkn5bSD6y'
+  const expected = verifiedPage.toString().match(/data:image\/png;base64,([^"]+)/)[1]
+  const page = await browser.newPage({ javaScriptEnabled: false })
+  const response = await page.goto(`https://${host}/ipfs/${root}/3678/image.png`, { timeout: 15_000 })
+  const days = await checkResponse(response, host)
+  assert((await response.body()).equals(Buffer.from(expected, 'base64')), `Wrong PNG on ${host}`)
+  console.log(`${host} original PNG OK, TLS valid for ${days} days`)
+  await page.close()
 }
 
 async function main() {
   await lookup(new URL(origin).hostname)
   const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' })
   try {
-    await check(browser, 3678, 390, 720)
+    const example = await check(browser, 3678, 390, 720)
     await check(browser, 0, 480, 480)
     await check(browser, 9999, 920, 600)
     const rotating = Math.floor(Date.now() / 300_000) % 10000
     await check(browser, rotating, 360, 360)
-    await check(browser, rotating, 512, 512, true)
+    await check(browser, rotating, 512, 512, 'https://scapes-studio.github.io/monorepo', '.html')
+    await check(browser, rotating, 480, 480, 'https://1001.digital')
+    await checkPin(browser, 'ipfs.scapes.xyz', example)
+    await checkPin(browser, 'ipfs.1001.digital', example)
   } finally {
     await browser.close()
   }
