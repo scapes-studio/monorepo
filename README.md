@@ -97,8 +97,9 @@ Run from the repository root with Python 3 and Kubo installed.
 ```sh
 python3 onedaypunks/build.py
 (cd onedaypunks/dist && sha256sum --quiet -c ../manifest.sha256)
-onedaypunks/test-proxy.sh   # Local Docker routing and rollback test
-DEPLOY_HOST=<scapes-host> onedaypunks/deploy.sh
+onedaypunks/test-proxy.sh     # Docker routing and rollback
+onedaypunks/test-failover.sh  # Local origin outage and live replica
+DEPLOY_HOST="$SCAPES_HOST" onedaypunks/deploy.sh
 ```
 
 The build checks the archive checksum, restores into a temporary offline
@@ -108,13 +109,22 @@ that commit. Removing the path service with
 `docker exec kamal-proxy kamal-proxy remove onedaypunks` on the host returns
 the route to the website and its IPFS dependency.
 
+GitHub Pages rebuilds [the independent replica](https://scapes-studio.github.io/monorepo/onedaypunks/3678/embed.html)
+from the same archive on changes to the archive, generator or manifest.
+The front cache serves a verified local release, keeps stale documents on
+origin failures and fetches cold misses from the replica over HTTPS if the
+local origin is unavailable. Each release has its own cache directory.
+Check the `X-Embed-Cache` and `X-Embed-Source` headers when diagnosing misses.
+The cache and local origin run on the Scapes host. GitHub Pages remains
+available separately if that entire host is down.
+
 To restore the original collection to a Kubo node, decompress
 `onedaypunks/collection.car.gz` and run `ipfs dag import collection.car`.
 Confirm a recursive pin for `QmVtbahSw69pScLgwGUMTnVPR6FkVMeH5ntQimkn5bSD6y`.
 The archive preserves the original public artwork and metadata.
 
-The OneDayPunk availability workflow checks the original URLs every five
-minutes in a sandboxed browser frame. It checks DNS, TLS with a 14-day
+The OneDayPunk availability workflow schedules checks of both origins every
+five minutes in sandboxed browser frames. It checks DNS, TLS with a 14-day
 warning, exact page hashes, image decoding and layout. A second failure
 opens a GitHub issue. Close it once the check passes again.
 Run `node onedaypunks/check.cjs` with `playwright-core` installed and

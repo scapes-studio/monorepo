@@ -10,11 +10,15 @@ const manifest = readFileSync(join(__dirname, 'manifest.sha256'), 'utf8').trim()
 const origin = process.env.EMBED_ORIGIN || 'https://punkscape.xyz'
 const minimumDays = Number(process.env.MIN_CERT_DAYS || 14)
 
-async function check(browser, id, width, height) {
+async function check(browser, id, width, height, mirror = false) {
   const page = await browser.newPage({ viewport: { width, height }, javaScriptEnabled: false })
-  const url = new URL(`/onedaypunks/${id}/embed`, origin)
+  const path = `/onedaypunks/${id}/embed`
+  const url = mirror
+    ? new URL(`https://scapes-studio.github.io/monorepo${path}.html`)
+    : new URL(path, origin)
   const requests = []
   page.on('request', request => requests.push(request.url()))
+  page.on('requestfailed', request => console.error(request.url(), request.failure()?.errorText))
   const responsePromise = page.waitForResponse(url.href, { timeout: 15_000 })
   const [, response] = await Promise.all([
     page.setContent(`<body style="margin:0"><iframe sandbox style="display:block;width:100%;height:100%;border:0" src="${url}"></iframe>`, { timeout: 15_000 }),
@@ -55,7 +59,9 @@ async function main() {
     await check(browser, 3678, 390, 720)
     await check(browser, 0, 480, 480)
     await check(browser, 9999, 920, 600)
-    await check(browser, Math.floor(Date.now() / 300_000) % 10000, 360, 360)
+    const rotating = Math.floor(Date.now() / 300_000) % 10000
+    await check(browser, rotating, 360, 360)
+    await check(browser, rotating, 512, 512, true)
   } finally {
     await browser.close()
   }
