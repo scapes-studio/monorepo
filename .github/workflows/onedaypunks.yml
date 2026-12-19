@@ -1,12 +1,14 @@
 name: OneDayPunk availability
 on:
   schedule:
-    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
+    # The independent 1001.digital timer handles five-minute checks.
+    - cron: '17 6 * * *'
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'onedaypunks/**'
+      - 'onedaypunks/check.cjs'
+      - 'onedaypunks/manifest.sha256'
       - '.github/workflows/onedaypunks.yml'
 
 permissions:

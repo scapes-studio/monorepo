@@ -134,28 +134,30 @@ Confirm a recursive pin for `QmVtbahSw69pScLgwGUMTnVPR6FkVMeH5ntQimkn5bSD6y`
 on the Scapes and 1001.digital nodes.
 The archive preserves the original public artwork and metadata.
 
-The OneDayPunk availability workflow schedules checks of the public URL,
-the Scapes fallback, the GitHub and Cloudflare replicas, and the original PNG
-on both nodes every five minutes. It checks DNS, TLS with a 14-day warning,
+The 1001.digital host checks the public URL, the Scapes fallback, the GitHub
+and Cloudflare replicas, and the original PNG on both nodes every five minutes
+with a systemd timer. It checks DNS, TLS with a 14-day warning,
 exact page hashes, image decoding and layout in sandboxed browser frames.
 The direct check resolves the fallback via the DNS-only `ipfs.scapes.xyz`
 record while verifying TLS for `punkscape.xyz`. Set `SCAPES_ORIGIN` in the
-workflow if those services move apart. A second failure opens a GitHub issue.
-Close it once the check passes again.
+monitor if those services move apart.
 Run `node onedaypunks/check.cjs` with `playwright-core` installed and
 `CHROME` set to the local Chrome or Chromium executable to reproduce it.
 
-The 1001.digital host also runs the same check every five minutes with a
-systemd timer, independently of GitHub scheduling. Redeploy it after changing
-the monitor or manifest with `MONITOR_HOST="$BACKUP_HOST" onedaypunks/deploy-monitor.sh`.
+GitHub Actions runs the same check independently at 06:17 UTC daily, on
+manual dispatch and on pushes to `main` that change the check script, manifest
+or availability workflow. If the retry fails, GitHub opens an issue. Close
+it once the check passes again.
+
+Redeploy the timer after changing the monitor or manifest with
+`MONITOR_HOST="$BACKUP_HOST" onedaypunks/deploy-monitor.sh`.
 The browser runs as a non-root user in a read-only container. Check the last
 result with `systemctl show onedaypunks-monitor.service -p Result` and logs
 with `journalctl -u onedaypunks-monitor.service`. Supply `ALERT_TO` on first
 deployment to enable direct incident emails to a 1001.digital address.
 The host retains that setting in `/etc/onedaypunks-monitor.env`. After the
 browser retry fails, the host uses the website's existing sender to email
-once per incident. A successful check resets the alert. GitHub opens issues
-independently.
+once per incident. A successful check resets the alert.
 
 ## License
 
